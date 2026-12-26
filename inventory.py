@@ -1,5 +1,6 @@
 """Учёт компьютерной техники в организации."""
 import argparse
+import csv
 import sqlite3
 import sys
 from datetime import datetime
@@ -81,6 +82,14 @@ class Inventory:
         return self.db.execute("SELECT moment, action FROM history WHERE inv_no = ? ORDER BY id",
                                (inv_no,)).fetchall()
 
+    def export_csv(self, path):
+        rows = self.items()
+        with open(path, "w", newline="", encoding="utf-8-sig") as file:
+            writer = csv.writer(file, delimiter=";")
+            writer.writerow(["Номер", "Тип", "Модель", "Состояние", "Сотрудник"])
+            writer.writerows(rows)
+        return len(rows)
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -93,6 +102,7 @@ def main(argv=None):
         for field in fields:
             command.add_argument(field)
     sub.add_parser("list").add_argument("--status", choices=[STOCK, ISSUED, RETIRED])
+    sub.add_parser("export").add_argument("path")
     args = parser.parse_args(argv)
 
     inventory = Inventory(args.db)
@@ -111,6 +121,8 @@ def main(argv=None):
         elif args.command == "history":
             for row in inventory.history(args.inv_no):
                 print(" | ".join(row))
+        elif args.command == "export":
+            print("Выгружено записей:", inventory.export_csv(args.path))
     except InventoryError as error:
         print(f"Ошибка: {error}", file=sys.stderr)
         return 1

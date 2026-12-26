@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -43,6 +44,13 @@ class InventoryTest(unittest.TestCase):
         self.inv.assign("ПК-001", "Иванов И. И.")
         self.assertEqual([a for _, a in self.inv.history("ПК-001")],
                          ["добавлено", "выдано: Иванов И. И."])
+
+    def test_export_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "list.csv")
+            self.assertEqual(self.inv.export_csv(path), 1)
+            with open(path, encoding="utf-8-sig") as file:
+                self.assertIn("ПК-001;Компьютер", file.read())
 
 
 if __name__ == "__main__":
